@@ -62,7 +62,6 @@
   .btn.active { background: var(--primary, #3b82f6); color: var(--primary-foreground, #fff); border-color: var(--primary, #3b82f6); }
 
   button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 14px; }
   .panel {
     background: var(--card, #161920);
     color: var(--foreground);
@@ -87,11 +86,6 @@
     padding: 0 2px 6px;
     border-bottom: 1px solid var(--border, #262b36);
   }
-  .pill {
-    font-size: 11px; font-weight: 600; padding: 1.5px 6px; border-radius: 999px;
-    background: var(--secondary, #232733); color: var(--secondary-foreground, #d7dce5);
-    text-transform: none; letter-spacing: 0;
-  }
   .section-label { font-size: 10.5px; font-weight: 650; color: var(--muted-foreground, #8c93a1); padding: 4px 6px 2px; }
 
   .bot-row {
@@ -113,13 +107,28 @@
     -webkit-tap-highlight-color: transparent;
   }
   button.bot-row:hover { background: var(--accent, #222631); color: var(--accent-foreground, #fff); }
-  .bot-row.child { padding-left: 24px; }
+  .bot-row.child { padding-left: 40px; }
+  .bot-row.child:focus-visible { outline-offset: -2px; }
   .bot-row.child.selected {
     background: color-mix(in srgb, var(--highlight) 16%, transparent);
     box-shadow: inset 2px 0 0 var(--highlight);
   }
-  .chevron { width: 11px; height: 11px; color: var(--muted-foreground, #8c93a1); flex-shrink: 0; }
-  .chevron.open { transform: rotate(90deg); }
+  .chevron {
+    width: 11px; height: 11px; color: var(--muted-foreground, #8c93a1); flex-shrink: 0;
+    transition: transform 200ms ease;
+  }
+  #groupToggle[aria-expanded="true"] .chevron { transform: rotate(90deg); }
+  .group-members {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 200ms ease, opacity 200ms ease;
+  }
+  .group-members:not([inert]) { grid-template-rows: 1fr; opacity: 1; }
+  .member-rows { min-height: 0; overflow: hidden; }
+  @media (prefers-reduced-motion: reduce) {
+    .chevron, .group-members { transition: none; }
+  }
 
   .avatar-wrap { position: relative; width: 24px; height: 24px; flex-shrink: 0; }
   .avatar {
@@ -159,23 +168,24 @@
   }
   .hide-tags .short-tag { display: none; }
 
-  .stack { display: inline-flex; align-items: center; margin-left: auto; padding-left: 4px; }
-  .stack-pip {
-    width: 16px; height: 16px; border-radius: 999px;
-    display: inline-flex; align-items: center; justify-content: center;
-    border: 1.5px solid var(--card, #161920);
-    margin-left: -5px; position: relative;
+  .stack { display: inline-flex; align-items: center; margin-left: auto; padding: 0 4px; flex-shrink: 0; }
+  #groupToggle[aria-expanded="true"] .stack { display: none; }
+  .stack .avatar-wrap { width: 20px; height: 20px; }
+  .stack .avatar-wrap + .avatar-wrap { margin-left: -4px; }
+  .stack .avatar {
+    width: 20px; height: 20px; border-radius: 999px; font-size: 8px;
+    border: 1.5px solid var(--card);
   }
-  .stack-pip:first-child { margin-left: 0; }
-  .stack-pip:nth-child(2) { z-index: 3; }
-  .stack-pip:nth-child(3) { z-index: 2; }
-  .stack-pip.front {
-    width: 18px; height: 18px; z-index: 4;
+  .stack .avatar-wrap:nth-child(2) { z-index: 3; }
+  .stack .avatar-wrap:nth-child(3) { z-index: 2; }
+  .stack .front {
+    z-index: 4;
+    border-radius: 999px;
     box-shadow: 0 0 0 1.5px var(--highlight);
     transform: scale(1.06);
   }
-  .stack-pip svg { width: 9px; height: 9px; }
-  .stack-pip.front svg { width: 10px; height: 10px; }
+  .stack .model-pip { width: 10px; height: 10px; right: -2px; bottom: -2px; }
+  .stack .model-pip svg { width: 6px; height: 6px; }
 
   .p-codex { background: #10a37f; color: #fff; }
   .p-claude { background: #d97757; color: #fff; }
@@ -225,7 +235,7 @@
   <div class="header">
     <div>
       <h1>Bots Sidebar — Minimal Avatar Badge &amp; Collapsed Group Stack</h1>
-      <p>Click any member bot in <strong>Expanded Group</strong> to set it as the main responder and watch the <strong>Collapsed Group</strong> front icon update live.</p>
+      <p>Open <strong>Dev Team</strong> and select the main responder to put it at the front of the collapsed stack.</p>
     </div>
     <div class="controls" role="group" aria-label="Preview controls" id="modeControls">
       <button type="button" class="btn active" data-mode="tags" aria-pressed="true">Icon + Short Tag</button>
@@ -234,17 +244,21 @@
     </div>
   </div>
 
-  <div class="grid">
     <div class="panel">
       <div class="panel-title">
-        <span>Collapsed Group &amp; Standalone</span>
+        <span>Sidebar Preview</span>
       </div>
       <div class="section-label">BOTS</div>
-      <div class="bot-row">
-        <svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d="M6 3l5 5-5 5V3z"/></svg>
-        <div class="avatar-wrap" aria-hidden="true"><div class="avatar group">DT</div></div>
-        <span class="bot-name">Dev Team</span>
-        <div class="stack" id="collapsedStack" role="img" aria-label="Main responder: Planner"></div>
+      <div>
+        <button type="button" class="bot-row" id="groupToggle" aria-expanded="false" aria-controls="groupMembers">
+          <svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d="M6 3l5 5-5 5V3z"/></svg>
+          <span class="avatar-wrap" aria-hidden="true"><span class="avatar group">DT</span></span>
+          <span class="bot-name">Dev Team</span>
+          <span class="stack" id="collapsedStack" role="img" aria-label="Main responder: Planner"></span>
+        </button>
+        <div class="group-members" id="groupMembers" inert>
+          <div class="member-rows" id="expandedMembers"></div>
+        </div>
       </div>
 
       <div class="bot-row">
@@ -275,21 +289,6 @@
       </div>
     </div>
 
-    <div class="panel">
-      <div class="panel-title">
-        <span>Expanded Group</span>
-        <span class="pill">Click any bot to set Main</span>
-      </div>
-      <div class="section-label">BOTS</div>
-      <div class="bot-row">
-        <svg class="chevron open" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d="M6 3l5 5-5 5V3z"/></svg>
-        <div class="avatar-wrap" aria-hidden="true"><div class="avatar group">DT</div></div>
-        <span class="bot-name">Dev Team</span>
-      </div>
-      <div id="expandedMembers"></div>
-    </div>
-  </div>
-
   <div class="legend">
     <strong style="color:var(--foreground,#eceef2)">Providers:</strong>
     <span class="legend-item"><span class="legend-dot p-agy"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg></span>Antigravity</span>
@@ -315,8 +314,17 @@
   ];
 
   const app = document.getElementById('appRoot');
+  const groupToggle = document.getElementById('groupToggle');
+  const groupMembers = document.getElementById('groupMembers');
   const stack = document.getElementById('collapsedStack');
   const expanded = document.getElementById('expandedMembers');
+
+  groupToggle.addEventListener('click', () => {
+    const isExpanded = groupToggle.getAttribute('aria-expanded') === 'true';
+    groupToggle.setAttribute('aria-expanded', String(!isExpanded));
+    if (isExpanded && groupMembers.contains(document.activeElement)) groupToggle.focus();
+    groupMembers.inert = isExpanded;
+  });
 
   expanded.innerHTML = MEMBERS.map(member => `
     <button type="button" class="bot-row child" data-member="${member.id}"
@@ -337,9 +345,9 @@
     const ordered = [primary, ...MEMBERS.filter(member => member !== primary)];
     stack.setAttribute('aria-label', `Main responder: ${primary.name}`);
     stack.innerHTML = ordered.map((member, index) => `
-      <span class="stack-pip p-${member.provider}${index === 0 ? ' front' : ''}"
-          data-member="${member.id}" aria-hidden="true">
-        ${ICONS[member.provider]}
+      <span class="avatar-wrap${index === 0 ? ' front' : ''}" data-member="${member.id}" aria-hidden="true">
+        <span class="avatar" style="background:${member.bg}">${member.glyph}</span>
+        <span class="model-pip p-${member.provider}">${ICONS[member.provider]}</span>
       </span>
     `).join('');
 
