@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orca Bots Sidebar — Interactive Avatar Model Badge Mockup</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: dark;
+    --background: #0f1115;
+    --foreground: #eceef2;
+    --card: #161920;
+    --border: #333a48;
+    --muted-foreground: #a5adbc;
+    --secondary: #232733;
+    --secondary-foreground: #d7dce5;
+    --accent: #232834;
+    --accent-foreground: #fff;
+    --primary: #2259b4;
+    --highlight: #91baff;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --background: #f4f6fa;
+    --foreground: #192131;
+    --card: #fff;
+    --border: #d5dbe6;
+    --muted-foreground: #4e596d;
+    --secondary: #edf1f7;
+    --secondary-foreground: #374255;
+    --accent: #e8edf5;
+    --accent-foreground: #192131;
+    --highlight: #2156a6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+    background: var(--background, #0f1115);
+    color: var(--foreground, #eceef2);
+    padding: 18px;
+    line-height: 1.4;
+  }
+  .wrap { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .header h1 { font-size: 14.5px; font-weight: 650; }
+  .header p { font-size: 11.5px; color: var(--muted-foreground, #9aa1ae); margin-top: 2px; }
+  .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border, #2a2f3a);
+    background: var(--card, #171a21);
+    color: var(--foreground, #eceef2);
+    font-size: 11.5px;
+    font-weight: 500;
+    min-height: 32px;
+    padding: 4px 9px;
+    border-radius: calc(var(--radius, 8px) - 2px);
+    cursor: pointer;
+  }
+  .btn:hover { background: var(--accent, #232834); color: var(--accent-foreground, #fff); }
+  .btn.active { background: var(--primary, #3b82f6); color: var(--primary-foreground, #fff); border-color: var(--primary, #3b82f6); }
+
+  button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 14px; }
+  .panel {
+    background: var(--card, #161920);
+    color: var(--foreground);
+    border: 1px solid var(--border, #262b36);
+    border-radius: var(--radius, 10px);
+    padding: 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    container-type: inline-size;
+  }
+  .panel-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    font-size: 11px;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted-foreground, #9aa1ae);
+    padding: 0 2px 6px;
+    border-bottom: 1px solid var(--border, #262b36);
+  }
+  .pill {
+    font-size: 11px; font-weight: 600; padding: 1.5px 6px; border-radius: 999px;
+    background: var(--secondary, #232733); color: var(--secondary-foreground, #d7dce5);
+    text-transform: none; letter-spacing: 0;
+  }
+  @container (max-width: 350px) {
+    .panel:first-child .panel-title { flex-direction: column; align-items: flex-start; }
+  }
+  .section-label { font-size: 10.5px; font-weight: 650; color: var(--muted-foreground, #8c93a1); padding: 4px 6px 2px; }
+
+  .bot-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 34px;
+    padding: 0 8px;
+    border-radius: 7px;
+  }
+  button.bot-row {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button.bot-row:hover { background: var(--accent, #222631); color: var(--accent-foreground, #fff); }
+  .bot-row.child { padding-left: 24px; }
+  .bot-row.child.selected {
+    background: color-mix(in srgb, var(--highlight) 16%, transparent);
+    box-shadow: inset 2px 0 0 var(--highlight);
+  }
+  .chevron { width: 11px; height: 11px; color: var(--muted-foreground, #8c93a1); flex-shrink: 0; }
+  .chevron.open { transform: rotate(90deg); }
+
+  .avatar-wrap { position: relative; width: 24px; height: 24px; flex-shrink: 0; }
+  .avatar {
+    width: 24px; height: 24px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: #fff; user-select: none;
+  }
+  .avatar.group {
+    background: #334155;
+    border: 1px solid var(--border, #333a48);
+  }
+  .model-pip {
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    width: 13px;
+    height: 13px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--card, #161920);
+  }
+  button.bot-row:hover .model-pip { border-color: var(--accent, #222631); }
+  .model-pip svg { width: 8px; height: 8px; display: block; }
+
+  .short-tag {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--secondary, #232733);
+    color: var(--muted-foreground, #a5adbc);
+    flex-shrink: 0;
+  }
+  .hide-tags .short-tag { display: none; }
+
+  .stack { display: inline-flex; align-items: center; margin-left: auto; padding-left: 4px; }
+  .stack-pip {
+    width: 16px; height: 16px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1.5px solid var(--card, #161920);
+    margin-left: -5px; position: relative;
+  }
+  .stack-pip:first-child { margin-left: 0; }
+  .stack-pip:nth-child(2) { z-index: 2; }
+  .stack-pip.front {
+    width: 18px; height: 18px; z-index: 4;
+    box-shadow: 0 0 0 1.5px var(--highlight);
+    transform: scale(1.06);
+  }
+  .stack-pip svg { width: 9px; height: 9px; }
+  .stack-pip.front svg { width: 10px; height: 10px; }
+  .stack-more { margin-left: 4px; font-size: 10px; font-weight: 600; color: var(--muted-foreground, #9aa1ae); }
+
+  .p-codex { background: #10a37f; color: #fff; }
+  .p-claude { background: #d97757; color: #fff; }
+  .p-agy { background: #4285f4; color: #fff; }
+  .p-opencode { background: #7c3aed; color: #fff; }
+
+  .bot-name {
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .main-dot {
+    font-size: 11px;
+    font-weight: 650;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: var(--card);
+    color: var(--highlight);
+    flex-shrink: 0;
+  }
+
+  .legend {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    padding: 8px 11px;
+    background: var(--card);
+    border: 1px solid var(--border, #262b36);
+    border-radius: var(--radius, 10px);
+    font-size: 11px;
+    color: var(--muted-foreground, #9aa1ae);
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .legend-dot {
+    width: 14px; height: 14px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .legend-dot svg { width: 8px; height: 8px; }
+  @media (max-width: 620px), (pointer: coarse) {
+    .btn, button.bot-row { min-height: 44px; }
+    .bot-name { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap" id="appRoot">
+  <div class="header">
+    <div>
+      <h1>Bots Sidebar — Minimal Avatar Badge &amp; Collapsed Group Stack</h1>
+      <p>Click any member bot in <strong>Expanded Group</strong> to set it as the main responder and watch the <strong>Collapsed Group</strong> front icon update live.</p>
+    </div>
+    <div class="controls" role="group" aria-label="Preview controls" id="modeControls">
+      <button type="button" class="btn active" data-mode="tags" aria-pressed="true">Icon + Short Tag</button>
+      <button type="button" class="btn" data-mode="icon-only" aria-pressed="false">Icon Only (Minimal)</button>
+      <button type="button" class="btn" id="themeToggle" aria-pressed="false">Light theme</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="panel-title">
+        <span>Collapsed Group &amp; Standalone</span>
+        <span class="pill" id="collapsedBadge" role="status">Front: Planner (Neon)</span>
+      </div>
+      <div class="section-label">BOTS</div>
+      <div class="bot-row" id="collapsedGroupRow">
+        <svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d="M6 3l5 5-5 5V3z"/></svg>
+        <div class="avatar-wrap" aria-hidden="true"><div class="avatar group">DT</div></div>
+        <span class="bot-name">Dev Team</span>
+        <div class="stack" id="collapsedStack" aria-hidden="true"></div>
+      </div>
+
+      <div class="bot-row" title="Triage Bot · Antigravity · Neon">
+        <span style="width:11px"></span>
+        <div class="avatar-wrap" aria-hidden="true">
+          <div class="avatar" style="background:#2563eb">TR</div>
+          <span class="model-pip p-agy"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg></span>
+        </div>
+        <span class="bot-name">Triage Bot</span>
+        <span class="short-tag">Neon</span>
+      </div>
+
+      <div class="bot-row" title="PR Reviewer · Codex · Astra">
+        <span style="width:11px"></span>
+        <div class="avatar-wrap" aria-hidden="true">
+          <div class="avatar" style="background:#0f766e">PR</div>
+          <span class="model-pip p-codex"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="5"/><path d="M8 3v10M3 8h10"/></svg></span>
+        </div>
+        <span class="bot-name">PR Reviewer</span>
+        <span class="short-tag">Astra</span>
+      </div>
+
+      <div class="bot-row" title="Ops Helper · OpenCode">
+        <span style="width:11px"></span>
+        <div class="avatar-wrap" aria-hidden="true">
+          <div class="avatar" style="background:#6d28d9">OP</div>
+          <span class="model-pip p-opencode"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4L2 8l3 4M11 4l3 4-3 4"/></svg></span>
+        </div>
+        <span class="bot-name">Ops Helper</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <span>Expanded Group</span>
+        <span class="pill">Click any bot to set Main</span>
+      </div>
+      <div class="section-label">BOTS</div>
+      <div class="bot-row">
+        <svg class="chevron open" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d="M6 3l5 5-5 5V3z"/></svg>
+        <div class="avatar-wrap" aria-hidden="true"><div class="avatar group">DT</div></div>
+        <span class="bot-name">Dev Team</span>
+      </div>
+      <div id="expandedMembers"></div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <strong style="color:var(--foreground,#eceef2)">Providers:</strong>
+    <span class="legend-item"><span class="legend-dot p-agy"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg></span>Antigravity</span>
+    <span class="legend-item"><span class="legend-dot p-codex"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="5"/><path d="M8 3v10M3 8h10"/></svg></span>Codex</span>
+    <span class="legend-item"><span class="legend-dot p-claude"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2l1.6 4.4L14 8l-4.4 1.6L8 14l-1.6-4.4L2 8l4.4-1.6z"/></svg></span>Claude</span>
+    <span class="legend-item"><span class="legend-dot p-opencode"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4L2 8l3 4M11 4l3 4-3 4"/></svg></span>OpenCode</span>
+  </div>
+</main>
+
+<script>
+  const ICONS = {
+    agy: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg>',
+    codex: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="5"/><path d="M8 3v10M3 8h10"/></svg>',
+    claude: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2l1.6 4.4L14 8l-4.4 1.6L8 14l-1.6-4.4L2 8l4.4-1.6z"/></svg>',
+    opencode: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4L2 8l3 4M11 4l3 4-3 4"/></svg>'
+  };
+
+  const MEMBERS = [
+    { id: 'planner',  name: 'Planner',     glyph: 'PL', bg: '#1d4ed8', provider: 'agy',    short: 'Neon',  label: 'Antigravity · Neon' },
+    { id: 'engineer', name: 'Engineer',    glyph: 'EN', bg: '#047857', provider: 'codex',  short: 'Sol',   label: 'Codex · Sol' },
+    { id: 'reviewer', name: 'Reviewer',    glyph: 'RV', bg: '#b45309', provider: 'claude', short: 'Opus',  label: 'Claude · Opus' },
+    { id: 'release',  name: 'Release Bot', glyph: 'RL', bg: '#0e7490', provider: 'codex',  short: 'Astra', label: 'Codex · Astra' }
+  ];
+
+  const app = document.getElementById('appRoot');
+  const group = document.getElementById('collapsedGroupRow');
+  const badge = document.getElementById('collapsedBadge');
+  const stack = document.getElementById('collapsedStack');
+  const expanded = document.getElementById('expandedMembers');
+
+  expanded.innerHTML = MEMBERS.map(member => `
+    <button type="button" class="bot-row child" data-member="${member.id}"
+        aria-label="${member.name}, ${member.label}" aria-pressed="false"
+        title="Set ${member.name} as main responder">
+      <span class="avatar-wrap" aria-hidden="true">
+        <span class="avatar" style="background:${member.bg}">${member.glyph}</span>
+        <span class="model-pip p-${member.provider}">${ICONS[member.provider]}</span>
+      </span>
+      <span class="bot-name">${member.name}</span>
+      <span class="main-dot" aria-hidden="true" hidden>Main</span>
+      <span class="short-tag">${member.short}</span>
+    </button>
+  `).join('');
+
+  const memberRows = [...expanded.querySelectorAll('button')];
+  function selectMember(primary) {
+    const ordered = [primary, ...MEMBERS.filter(member => member !== primary)];
+    group.title = ordered.map(member => `${member.name} · ${member.label}`).join('\n');
+    const visible = ordered.slice(0, 3);
+    stack.innerHTML = visible.map((member, index) => `
+      <span class="stack-pip p-${member.provider}${index === 0 ? ' front' : ''}"
+          data-member="${member.id}" title="${member.name} · ${member.label}">
+        ${ICONS[member.provider]}
+      </span>
+    `).join('') + `<span class="stack-more">+${ordered.length - visible.length}</span>`;
+
+    memberRows.forEach(row => {
+      const selected = row.dataset.member === primary.id;
+      row.classList.toggle('selected', selected);
+      row.setAttribute('aria-pressed', String(selected));
+      row.querySelector('.main-dot').hidden = !selected;
+    });
+    badge.textContent = `Front: ${primary.name} (${primary.short})`;
+  }
+
+  memberRows.forEach((row, index) => {
+    row.addEventListener('click', () => selectMember(MEMBERS[index]));
+  });
+  selectMember(MEMBERS[0]);
+
+  const modeButtons = [...document.querySelectorAll('#modeControls [data-mode]')];
+  modeButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      app.classList.toggle('hide-tags', button.dataset.mode === 'icon-only');
+      modeButtons.forEach(option => {
+        option.classList.toggle('active', option === button);
+        option.setAttribute('aria-pressed', String(option === button));
+      });
+    });
+  });
+
+  const themeToggle = document.getElementById('themeToggle');
+  themeToggle.addEventListener('click', () => {
+    const lightEnabled = themeToggle.getAttribute('aria-pressed') === 'false';
+    document.documentElement.dataset.theme = lightEnabled ? 'light' : 'dark';
+    themeToggle.setAttribute('aria-pressed', String(lightEnabled));
+    themeToggle.classList.toggle('active', lightEnabled);
+  });
+</script>
+</body>
+</html>
